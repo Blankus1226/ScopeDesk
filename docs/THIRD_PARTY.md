@@ -13,6 +13,16 @@
 | [libusb-package](https://pypi.org/project/libusb-package/) | 打包 libusb 二进制 | Python 包装代码 Apache-2.0；内含的 libusb 按上游许可分发 |
 | Tkinter（Python 标准库） | 桌面界面 | Python Software Foundation License |
 
+## 实验报告
+
+| 依赖 | 用途 | 上游许可 |
+| --- | --- | --- |
+| [python-docx](https://github.com/python-openxml/python-docx) | Word | MIT |
+| [lxml](https://lxml.de/) | Word XML 处理 | BSD-3-Clause 及其依赖许可 |
+| [XlsxWriter](https://github.com/jmcnamara/XlsxWriter) | Excel | BSD-2-Clause |
+| [ReportLab](https://www.reportlab.com/) | PDF | BSD 类许可 |
+| [charset-normalizer](https://github.com/jawah/charset_normalizer) | PDF 依赖 | MIT |
+
 ## 构建依赖
 
 | 依赖 | 用途 | 上游许可 |

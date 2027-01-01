@@ -89,10 +89,17 @@ NUM=r'[负+-]?(?:[0-9零〇一二三四五六七八九两十百千]+(?:[.点][0-
 QUANTITY=re.compile('('+NUM+')('+'|'.join(sorted(UNITS,key=len,reverse=True))+r')(?![a-z])',re.I)
 CH=re.compile(r'(?:通道|CH|C)第?([1-4一二三四两])(?![0-9])|(?<![0-9])([1-4一二三四两])(?:个|号|路)?(?:通道|路)',re.I)
 
+def check_prefix(text):
+    # Case folding an SI prefix can change a value by nine orders of magnitude.
+    if re.search(r'(?<=[0-9.零一二三四五六七八九十百千两])\s*(?:m[Hh][zZ]|M[vVsS])(?![a-zA-Z])', text):
+        raise ValueError('请核对单位大小写。请用 MHz（兆赫）、mV（毫伏）或 ms（毫秒）')
+
+
 def parameter(text):
     """Return None for other intents, or reject an ambiguous parameter before any I/O."""
     t=re.sub(r'\s+','',correct(text)).replace('−','-')
     t=re.sub(r'(?<=\d)个(?=毫伏|伏特|伏|微秒|毫秒|秒)','',t)
+    check_prefix(t)
     channels=list(CH.finditer(t))
     ch=int(number(channels[0][1] or channels[0][2])) if len(channels)==1 else None
     values=QUANTITY.findall(t)
@@ -128,7 +135,10 @@ def parameter(text):
         if re.search('水平延时|水平延迟|水平偏移|触发延迟|时基延迟',t):
             raw,unit=values[0]
             if unit.lower().endswith(('伏','特','v')) or not re.search('设|调|改|置为',t):raise ValueError('水平延时需要时间单位')
-            return Setting('水平延时 '+raw+' '+unit,f':TIM:DEL {number(raw)*UNITS[unit.lower()]:.8E}')
+            from instrument import validate_target
+            target = f'{number(raw)*UNITS[unit.lower()]:.8E}'
+            validate_target(':TIM:DEL', target)
+            return Setting('水平延时 '+raw+' '+unit, ':TIM:DEL '+target)
         if not re.search(r'设置|设成|设为|设到|设定|设在|改成|调|改|切换|变成|换成|置为|调整|定为|降到|升到|变为|改为|请把|请将|给我',t):
             raise ValueError('请明确说出要设置的参数，例如“触发电平设为 200 毫伏”')
         if re.search(r'增加|减少|上调|下调|提高了|降低了|调高(?!到)|调低(?!到)|[加减]上?',t):
@@ -158,7 +168,10 @@ def parameter(text):
                 key,title=f':CHAN{ch}:SCAL',f'CH{ch} 量程'
                 label+='/格'
         else:raise ValueError('请说清是触发电平、水平时基还是某个通道的量程')
-        return Setting(title+'  '+label,key+f' {value:.8E}')
+        from instrument import validate_target
+        target = f'{value:.8E}'
+        validate_target(key, target)
+        return Setting(title+'  '+label, key+' '+target)
     if re.search('水平延时|水平延迟|水平偏移|触发延迟|时基延迟',t) and re.search('归零|置零|清零',t):
         return Setting('水平延时归零',':TIM:DEL 0')
     if ch and re.search('垂直偏移|垂直位置|偏移量|偏置',t) and re.search('清零|归零|置零|居中',t):

@@ -2,7 +2,12 @@
 
 <p align="center"><img src="docs/icon.png" width="96" alt="ScopeDesk icon"></p>
 
-**Created by ChatGPT 6.3 Astra.**
+[![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-1679C5)](https://github.com/Blankus1226/ScopeDesk/releases/latest)
+[![Release](https://img.shields.io/github/v/release/Blankus1226/ScopeDesk)](https://github.com/Blankus1226/ScopeDesk/releases)
+[![Tests](https://github.com/Blankus1226/ScopeDesk/actions/workflows/tests.yml/badge.svg)](https://github.com/Blankus1226/ScopeDesk/actions/workflows/tests.yml)
+[![MIT](https://img.shields.io/badge/license-MIT-008675)](LICENSE)
+
+**[Download Windows x64 ZIP](https://github.com/Blankus1226/ScopeDesk/releases/latest/download/ScopeDesk-windows-x64.zip)** · [Changelog](CHANGELOG.md) · [简体中文](README.md)
 
 Local Windows companion for the **SIGLENT SDS824X HD** oscilloscope: USB screen capture, parameter control, Chinese text/optional voice input, optional local or API-based LLM intent routing, experiment recording, and waveform export.
 
@@ -12,7 +17,15 @@ Local Windows companion for the **SIGLENT SDS824X HD** oscilloscope: USB screen 
 >
 > Status: experimental; tested on Windows with a real SDS824X HD. Firmware, options, and instrument-mode coverage is not exhaustive.
 
+Press **F7** to capture an experiment and **F4** to compare two records from the same channel. Export local Word, Excel and PDF reports with screenshots, conditions, notes, differences and relative errors. No Office installation or model is required. Qwen3 8B Q4_K_M is the reference local model for natural-language commands.
+
+**F2** selects a device and transport. Only the default SDS824X HD over USB/WinUSB enables control. Other USBTMC or raw TCP configurations issue one `*IDN?` query and disconnect. See [device interface](docs/DEVICES.md).
+
 ## Preview
+
+![Voice workflow](docs/images/voice.gif)
+
+This UI recording replays SenseVoice transcripts from synthesized Chinese speech with simulated measurements and a previously captured waveform.
 
 <p align="center"><img src="docs/images/main-window.png" width="900" alt="ScopeDesk main window"></p>
 
@@ -91,4 +104,4 @@ Voice requires a `.ai-env` environment plus SenseVoice and Silero VAD files. Wit
 
 ## License
 
-MIT. ScopeDesk was created by ChatGPT 6.3 Astra. Third-party dependencies and user-installed models follow their own licenses; see [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md). SIGLENT and SDS824X HD are trademarks of their respective owners.
+MIT. Maintained by [Blankus1226](https://github.com/Blankus1226) with AI-assisted development. Third-party dependencies and user-installed models follow their own licenses. See [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md). SIGLENT and SDS824X HD are trademarks of their respective owners.

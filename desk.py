@@ -1,5 +1,6 @@
 """Desktop controller for the SDS824X HD. All USB transfers run on one worker."""
 import ctypes as c
+from concurrent.futures import Future
 import io
 import math
 import os
@@ -13,6 +14,8 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from PIL import Image, ImageTk
 from scope import Scope
+import devices
+from instrument import validate_target
 from speech_panel import Assistant
 from scope_actions import Actions
 from lab import handle_lab
@@ -51,20 +54,32 @@ def worker(tasks, events):
     actions=Actions()
     while True:
         op, command = tasks.get()
+        token = None
         if op in ('quit','connect') and scope:
             scope.close()
             scope = None
         if op == 'quit':
             return
         try:
+            if op == 'voice':
+                ticket, title, cmd, token = command
             if scope is None:
                 if op!='connect':
+                    if token is not None:
+                        token.cancel()
+                        events.put(('voice_result', (ticket, False, '未连接，指令未执行')))
+                    continue
+                actions.stack.clear()
+                if command and command != devices.DEFAULT:
+                    events.put(('identified', devices.identify(command)))
                     continue
                 scope = Scope()
-                actions.stack.clear()
+                command = ''
                 events.put(('connected', scope.identity))
             if op=='voice':
-                ticket,title,cmd=command
+                if not token.set_running_or_notify_cancel():
+                    events.put(('voice_result', (ticket, False, '排队指令已取消')))
+                    continue
                 ok=True
                 try:
                     if cmd.startswith('wave '):
@@ -96,8 +111,20 @@ def worker(tasks, events):
                     events.put(('image',scope.screen()))
                 continue
             if command:
-                scope.write(command)
-                time.sleep(1.5 if command == ':AUToset' else .12)
+                try:
+                    if command == ':AUToset':
+                        actions.perform(scope, '自动设置', command)
+                    else:
+                        if command in ('up', 'down'):
+                            # A queued step is relative to the latest instrument readback.
+                            command = step_command(scope.query(':TIM:SCAL?'), command == 'up')
+                        if ' ' in command:
+                            validate_target(*command.split(' ', 1))
+                        scope.write(command)
+                        time.sleep(.12)
+                except ValueError as exc:
+                    events.put(('rejected', str(exc)))
+                    continue
             if op == 'save':
                 data = scope.screen()
                 try:
@@ -128,6 +155,10 @@ def worker(tasks, events):
                 scope = None
             events.put(('error',str(exc)))
         finally:
+            if token is not None:
+                if token.running():
+                    token.set_result(None)
+                events.put(('retired', token))
             events.put(('done',op))
 
 BG = '#0d121a'
@@ -156,6 +187,15 @@ def unit(n, suffix):
 TIME = {unit(n,'s'):f'{n:.4E}' for n in steps(1e-9,100)}
 VOLT = {unit(n,'V'):f'{n:.4E}' for n in steps(.0005,100)}
 COUPLING = {x:x for x in ('DC','AC','GND')}
+
+def step_command(current, increase):
+    value = float(current)
+    levels = list(TIME.values())
+    for target in levels if increase else reversed(levels):
+        if (float(target) - value) * (1 if increase else -1) > value * 1e-6:
+            return ':TIM:SCAL ' + target
+    raise ValueError('已到时基边界')
+
 
 def description(key, value, options):
     if key.endswith('SCAL'):
@@ -186,6 +226,10 @@ class App:
         root.option_add('*TCombobox*Listbox.selectBackground','#146c62')
         style = ttk.Style(root)
         style.theme_use('clam')
+        style.configure('Scope.TEntry', padding=p(4), fieldbackground=FIELD, foreground=FG,
+                        insertcolor=GREEN, bordercolor=LINE, lightcolor=FIELD, darkcolor=FIELD)
+        style.map('Scope.TEntry', fieldbackground=[('disabled', PANEL)],
+                  foreground=[('disabled', DIM)], bordercolor=[('focus', GREEN)])
         style.configure('TCombobox',padding=p(5),arrowsize=p(13),bordercolor=LINE,
                         lightcolor=FIELD,darkcolor=FIELD,arrowcolor=DIM,background=FIELD)
         style.map('TCombobox',fieldbackground=[('readonly',FIELD),('disabled',PANEL)],
@@ -195,7 +239,10 @@ class App:
         self.tasks, self.events = queue.Queue(), queue.Queue()
         self.thread = threading.Thread(target=worker,args=(self.tasks,self.events),daemon=True)
         self.thread.start()
+        self.connection = devices.DEFAULT
         self.pending = []
+        self.queued = set()
+        root.bind('<F2>', lambda e: self.devices())
         self.controls = []
         self.limit=False
         self.boxes = {}
@@ -259,7 +306,7 @@ class App:
         logo.create_line(*[p(n) for n in (4,21,11,21,15,9,21,30,25,16,29,21,34,21)],
                          fill=DARK,width=p(3),joinstyle='round')
         self.label(header,'示波器控制台',21,FG,True).pack(side='left')
-        self.label(header,'SDS824X HD',15).pack(side='left',padx=p(14))
+        self.button(header, '设备  F2', self.devices, control=False).pack(side='left',padx=p(8))
         self.link=self.button(header,'重新连接',lambda:self.request('connect'),control=False)
         self.link.pack(side='right')
         self.status=self.label(header,'正在连接 USB…',13,GREEN,True)
@@ -307,6 +354,9 @@ class App:
         self.build_controls(right)
         self.lab=Lab(self,right,FOLDER)
         self.editor=Editor(self)
+
+    def devices(self):
+        devices.show(self)
 
     def build_controls(self,right):
         p=self.p
@@ -411,14 +461,8 @@ class App:
             self.request('set',key+(' OFF' if self.settings[key].upper() in ('ON','1') else ' ON'))
 
     def step(self,direction):
-        values=list(TIME.values())
-        if ':TIM:SCAL' not in self.settings:
-            return
-        value=float(self.settings[':TIM:SCAL'])
-        options=values if direction==1 else reversed(values)
-        target=next((v for v in options if direction*(float(v)-value)>value*1e-6),None)
-        if target:
-            self.request('set',':TIM:SCAL '+target)
+        if ':TIM:SCAL' in self.settings:
+            self.request('set', 'up' if direction == 1 else 'down')
 
     def apply_level(self,event=None):
         try:
@@ -445,18 +489,36 @@ class App:
             except OSError:
                 self.folder()
 
+    def cancel_queued(self):
+        jobs = self.queued
+        cancelled = sum(token.cancel() for token in jobs if not token.done())
+        return cancelled, any(token.running() for token in jobs)
+
     def request(self,op,command=''):
         if self.closing or (op!='connect' and not self.connected):
             return
         if op in self.pending and op not in ('voice','set'):
             return
+        if op == 'voice':
+            token = Future()
+            self.queued.add(token)
+            command = (*command, token)
         if op=='save':
             self.snap.configure(text='正在读取原屏…',state='disabled',disabledforeground=DARK)
         elif op=='connect':
             self.assistant.invalidate()
-            self.status.config(text='正在连接 USB…',fg=DIM)
+            self.online(False)
+            self.lab.reset()
+            self.image = None
+            self.empty = '正在识别设备…'
+            self.resize()
+            command = self.connection
+            self.status.config(text='正在识别设备…',fg=DIM)
             self.link.configure(state='disabled')
         elif op=='set':
+            if command == ':AUToset' and not messagebox.askokcancel(
+                    '自动设置', '将改变多个仪器参数并清空撤回记录，是否继续？', parent=self.root):
+                return
             self.limit=False
             self.note.config(text='正在设置…',fg=GREEN)
         self.pending.append(op)
@@ -483,7 +545,12 @@ class App:
         if kind=='connected':
             self.lab.reset()
             self.online(True)
-            self.status.config(text='●  USB 已连接    '+data.split(',')[2],fg=GREEN)
+            self.status.config(text='●  USB 已连接    SDS824X HD',fg=GREEN)
+        elif kind == 'identified':
+            self.online(False)
+            self.status.config(text='●  仅识别 · 已断开',fg=GREEN)
+            self.empty = f'{data}\n{self.connection.transport}\n\n识别成功，未启用控制。按 F2 切换或恢复默认设备。'
+            self.resize()
         elif kind=='settings':
             self.update_controls(data)
         elif kind=='image':
@@ -509,6 +576,11 @@ class App:
             self.last_file=data
             self.last.config(text='已保存  '+(data.parent.name+'  ·  屏幕.png' if data.name=='屏幕.png' else data.name),fg=GREEN,cursor='hand2')
             self.note.config(text='点击文件名查看',fg=DIM)
+        elif kind == 'retired':
+            self.queued.discard(data)
+        elif kind == 'rejected':
+            self.limit = True
+            self.note.config(text=data, fg=RED)
         elif kind=='limit':
             self.limit=True
             self.note.config(text='设置受限，已显示实际值',fg=RED)
@@ -518,14 +590,14 @@ class App:
             if self.assistant.mic:self.assistant.stop()
             self.assistant.invalidate()
             self.assistant.busy=False
-            self.assistant.hint('USB 通信中断，请核对仪器后重新连接。',RED)
+            self.assistant.hint('连接失败或中断，请按 F2 核对设备。',RED)
             self.lab.reset()
-            self.editor.report(False,'USB 通信中断，请重新连接')
+            self.editor.report(False,'连接失败或中断，请重新连接')
             self.online(False)
             self.image=None
-            self.empty='连接中断，请检查 USB 线后点击「重新连接」。\n\n'+data
+            self.empty='连接失败，请按 F2 检查设备与通信层。\n\n'+data
             self.resize()
-            self.status.config(text='●  USB 未连接',fg=RED)
+            self.status.config(text='●  未连接',fg=RED)
             self.state.config(text='—')
             self.note.config(text='操作失败，请重新连接',fg=RED)
             self.stamp.config(text='')
@@ -561,10 +633,15 @@ class App:
     def close(self):
         if self.closing:return
         self.closing=True
+        self.cancel_queued()
         self.root.withdraw()
         self.assistant.close()
 
 def main():
+    if sys.argv[1:] == ['--self-test']:
+        from self_check import check
+        check()
+        return
     c.windll.user32.SetProcessDPIAware()
     c.windll.kernel32.CreateMutexW.restype=c.c_void_p
     mutex=c.windll.kernel32.CreateMutexW(None,False,'Local\\SDS824XHD_ScopeDesk')

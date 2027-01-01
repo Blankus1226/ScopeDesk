@@ -16,6 +16,10 @@ Copy-Item -LiteralPath 'README.md','README.en.md','LICENSE','CONTRIBUTING.md' -D
 Copy-Item -LiteralPath 'docs' -Destination $out -Recurse -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $out 'local-ai') | Out-Null
 Copy-Item -LiteralPath 'local-ai\README.md' -Destination (Join-Path $out 'local-ai') -Force
+$tools = Join-Path $out 'tools'
+New-Item -ItemType Directory -Force -Path $tools | Out-Null
+Copy-Item -LiteralPath 'tools\install_winusb.ps1','tools\WinUsbInstaller.cs','tools\setup_asr.ps1','tools\check_env.py' -Destination $tools
+Copy-Item -LiteralPath 'requirements-asr.txt','CHANGELOG.md' -Destination $out
 Write-Host ''
 Write-Host "Built: $out\ScopeDesk.exe"
 Write-Host 'Optional local AI belongs next to ScopeDesk.exe:'

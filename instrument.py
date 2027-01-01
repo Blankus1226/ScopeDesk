@@ -1,7 +1,7 @@
 """Shared SDS824X HD parameter definitions for UI, speech, model and USB validation."""
 from dataclasses import dataclass,replace
 import math,re,time
-from terms import Setting,number,NUM,UNITS,CH
+from terms import Setting,number,NUM,UNITS,CH,check_prefix
 from lab import fmt,FIELDS
 
 SPECS={}
@@ -37,6 +37,7 @@ class Spec:
             for label,code in self.values.items():
                 if value.casefold() in (label.casefold(),code.casefold()):return code
             raise ValueError('请选择 '+self.name+' 的有效选项')
+        check_prefix(value)
         u=self.unit
         value=value.lower().removeprefix('每格').removesuffix('每格').replace('−','-')
         if value.startswith('百分之'):value=value[3:]+'%'
@@ -228,6 +229,22 @@ def write(s,k,target):
     time.sleep(.18)
     return s.query(k+'?')
 
+def validate_target(key, value):
+    """Check a wire value in base units for every setting entry point."""
+    spec = SPECS.get(key)
+    if not spec or not spec.editable:
+        raise ValueError('参数不可用')
+    if spec.values:
+        if value not in spec.values.values():
+            raise ValueError('参数选项不可用')
+    else:
+        x = float(value)
+        if not math.isfinite(x) or not spec.lo <= x <= spec.hi:
+            raise ValueError(f'{spec.name} 范围 {spec.lo:g} 至 {spec.hi:g} {spec.unit}')
+        if spec.unit in ('%', '帧', '次') and not value.isdigit():
+            raise ValueError('需要整数')
+
+
 def perform(s,actions,cmd):
     _,k,v=cmd.split()
     spec=SPECS.get(k)
@@ -235,9 +252,7 @@ def perform(s,actions,cmd):
     before_read(s,k)
     old=s.query(k+'?')
     if v=='?':return spec.name+'  ·  '+spec.display(old)
-    if not spec.editable or (spec.values and v not in spec.values.values()):raise ValueError('参数不可用')
-    if not spec.values and not (math.isfinite(float(v)) and spec.lo<=float(v)<=spec.hi and
-            (spec.unit not in ('%','帧','次') or v.isdigit())):raise ValueError('超出范围')
+    validate_target(k, v)
     if not re.fullmatch(r'[A-Za-z0-9.+-]+(?:,[A-Za-z0-9.+-]+)?',old):
         raise ValueError('当前读数无效，未写入')
     if k==':TRIG:TYPE' and old.upper().startswith(v.upper()):return spec.name+'  ·  '+spec.display(old)

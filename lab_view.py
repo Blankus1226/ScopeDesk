@@ -135,6 +135,10 @@ class Lab:
         elif self.pop:self.detail.config(text=self.current.comparison(self.old))
         if ok and cmd.startswith('lab compare'):return self.current.comparison(self.old)
         return msg
+    def report(self):
+        from report_view import show
+        show(self.a, self.folder)
+
     def browse(self):
         try:
             self.folder.mkdir(exist_ok=True,parents=True)
@@ -204,6 +208,7 @@ class Lab:
         foot=row(14)
         a.button(foot,'打开实验记录',self.browse,control=False).pack(side='left')
         a.button(foot,'复制读数',self.copy,control=False).pack(side='left',padx=p(8))
+        a.button(foot,'实验报告',self.report,color=GREEN,control=False).pack(side='left')
         a.button(foot,'关闭',close,control=False).pack(side='right')
         self.paint()
     def copy(self):

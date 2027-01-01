@@ -1,0 +1,27 @@
+name: 故障反馈
+description: 连接、测量、语音或导出异常
+title: "[问题] "
+body:
+  - type: markdown
+    attributes:
+      value: 请隐藏仪器序列号、个人路径、API 密钥和未公开实验数据。
+  - type: textarea
+    id: environment
+    attributes:
+      label: 运行环境
+      description: ScopeDesk 版本、Windows 版本、源码或 EXE、仪器型号与固件、连接方式、AI 模式
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 写出按键、指令原文和测量条件。请勿为了复现而重复有风险的仪器操作。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期、实际结果和仪器回读
+    validations:
+      required: true

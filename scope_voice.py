@@ -1,10 +1,11 @@
 """Chinese controls derived from the same definitions as the parameter editor."""
 import re
 from instrument import SPECS,MEAS,ON,CH,Setting,number
-from terms import correct
+from terms import correct, check_prefix
 from lab import parse_lab
 
 LOCAL={
+ '打开实验报告':'report','生成实验报告':'report','导出实验报告':'report','打开设备识别':'devices',
  '打开完整控制':'controls','打开控制面板':'controls','打开语音手册':'controls','打开实验助手':'lab',
  '打开截图文件夹':'folder','打开实验记录':'records','打开上次截图':'last','复制读数':'copy',
  '打开自动刷新':'live','开启自动刷新':'live','关闭自动刷新':'pause','停止自动刷新':'pause',
@@ -17,6 +18,8 @@ NAMES={n.lower():spec for spec in SPECS.values() for n in spec.names}
 READINGS={name:code for code,(name,u) in MEAS.items()}
 READINGS.update({'占空比':'DUTY','脉宽':'WID','振幅':'AMPL','均方根':'RMS','峰峰电压':'PKPK','上升沿时间':'RISE','下降沿时间':'FALL'})
 def clean(t):
+    check_prefix(t)
+    t = re.sub(r'M[Hh][Zz]', '兆赫', t)
     t=re.sub(r'^(?:请你|请|麻烦你|麻烦|帮我|给我|帮忙|把|将|现在|一下|[,，])+','',t.strip('。！!,， ')).lower()
     t=re.sub(r'(?:一下|吧|啦|谢谢|了)+$','',t)
     t=re.sub(r'第?(?:通道|ch|c)([1-4一二两三四])(?!\d)|第?([一二两三四1-4])(?:号|个)?(?:通道|路)',lambda m:'通道'+str(int(number(m[1] or m[2]))),t)
@@ -95,6 +98,8 @@ def direct(body):
 # Extra linguistic forms are sent to the local model for a constrained choice.
 # Values and channel numbers can only originate from a validated slot in the utterance.
 PARAPHRASES=[
+ (r'(?:我想|我要|帮我)?(?:把|将)?(?:这次|这组)?实验(?:记录|结果|数据)?(?:整理成|做成|生成|写成|导出成)(?:一份|一个)?(?:实验)?报告','打开实验报告'),
+ (r'(?:我想|我要)?(?:选择|更换|切换)(?:一下)?(?:示波器型号|示波器|通信方式|通信层)','打开设备识别'),
  (r'(?:让|把)?(?:这条|当前|这个)?波形(?:看起来)?(?:再)?亮(?:一点)?到(.+)','波形亮度设为{}'),
  (r'(?:我想|我要|想要|想)?(?:看|用|切成|改用)(?:一下)?(?:频域|频谱|傅里叶变换|fft)(?:分析|运算|模式)?','运算类型设为频谱'),
  (r'(?:我想|我要|想要|想)?(?:用|换用|换)(?:一下)?(.+窗)(?:做|分析|看)(?:频谱|fft)','频谱窗函数设为{}'),

@@ -27,7 +27,8 @@ def main() -> int:
     print('Project:', ROOT)
     print()
 
-    required = [('Pillow', 'PIL'), ('pyusb', 'usb'), ('libusb-package', 'libusb_package')]
+    required = [('Pillow', 'PIL'), ('pyusb', 'usb'), ('libusb-package', 'libusb_package'),
+                ('python-docx', 'docx'), ('XlsxWriter', 'xlsxwriter'), ('ReportLab', 'reportlab')]
     missing = False
     print('Required runtime packages:')
     for name, module in required:

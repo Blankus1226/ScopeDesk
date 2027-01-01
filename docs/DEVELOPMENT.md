@@ -50,6 +50,12 @@ EXE 同目录；打包脚本不会复制模型文件。
 构建后的程序优先在 EXE 同目录寻找 `SDS824X_HD.md`，以兼容旧的两级上级目录布局。
 详细信息见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
+## 新版自检
+
+- [设备识别与适配](DEVICES.md) 和 [本地报告](REPORTS.md) 分别由 F2 和 F4 打开。
+- `tests/test_regressions.py` 覆盖单位、参数范围、排队取消、自动设置、连续调档。另有 `tests/test_reports.py` 和 `tests/test_devices.py`。
+- `python desk.py --self-test` 或 `ScopeDesk.exe --self-test` 在临时目录生成三种报告并检查 libusb 后端。不会连接仪器。Windows GUI 程序可用 `Start-Process .\ScopeDesk.exe -ArgumentList '--self-test' -Wait -PassThru` 查看退出码，0 表示通过。
+
 ## 添加参数
 
 1. 在 `instrument.py` 的对应分组中增加 `add(...)` 或 `num(...)`；

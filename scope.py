@@ -4,17 +4,14 @@ from contextlib import suppress
 import libusb_package
 import usb.util
 
-class Scope:
-    def __init__(self):
+class UsbTransport:
+    def __init__(self, vid, pid):
         self.tag = 0
-        self.dev = libusb_package.find(idVendor=0xF4EC, idProduct=0x1017)
+        self.dev = libusb_package.find(idVendor=vid, idProduct=pid)
         if self.dev is None:
-            raise ConnectionError("未找到 SDS824X HD，请检查电源、USB 线和 WinUSB 驱动")
+            raise ConnectionError("未找到指定 USB 设备，请检查电源、USB 线和 WinUSB 驱动")
         try:
             usb.util.claim_interface(self.dev, 0)
-            self.identity = self.query("*IDN?")
-            if 'SDS824X' not in self.identity.upper().replace(' ', ''):
-                raise ConnectionError("设备型号不匹配，请重新连接")
         except Exception:
             self.close()
             raise
@@ -54,6 +51,17 @@ class Scope:
 
     def query(self, command):
         return self.raw(command).decode('ascii').strip()
+
+
+class Scope(UsbTransport):
+    def __init__(self):
+        from devices import DEFAULT, recognize
+        super().__init__(DEFAULT.vid, DEFAULT.pid)
+        try:
+            self.identity = recognize(self.query('*IDN?'))
+        except Exception:
+            self.close()
+            raise
 
     def settings(self):
         result = {}

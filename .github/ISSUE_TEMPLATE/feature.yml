@@ -1,0 +1,19 @@
+name: 功能或设备适配建议
+description: 提交实验场景、设备协议或界面改进建议
+title: "[建议] "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: 你想完成什么实验操作？
+    validations:
+      required: true
+  - type: textarea
+    id: device
+    attributes:
+      label: 可选的设备信息
+      description: 需要适配时可提供厂商、型号、固件、通信方式及公开编程手册链接，请隐去序列号。
+  - type: textarea
+    id: verify
+    attributes:
+      label: 预期行为及验证方法

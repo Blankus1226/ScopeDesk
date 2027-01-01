@@ -2,11 +2,20 @@
 
 <p align="center"><img src="docs/icon.png" width="96" alt="ScopeDesk icon"></p>
 
-**作者：ChatGPT 6.3 Astra**
+[![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-1679C5)](https://github.com/Blankus1226/ScopeDesk/releases/latest)
+[![Release](https://img.shields.io/github/v/release/Blankus1226/ScopeDesk)](https://github.com/Blankus1226/ScopeDesk/releases)
+[![Tests](https://github.com/Blankus1226/ScopeDesk/actions/workflows/tests.yml/badge.svg)](https://github.com/Blankus1226/ScopeDesk/actions/workflows/tests.yml)
+[![MIT](https://img.shields.io/badge/license-MIT-008675)](LICENSE)
+
+**[下载 Windows x64 便携版](https://github.com/Blankus1226/ScopeDesk/releases/latest/download/ScopeDesk-windows-x64.zip)**　·　[首次连接](docs/WINUSB.md)　·　[实验报告](docs/REPORTS.md)　·　[版本记录](CHANGELOG.md)　·　[English](README.en.md)
 
 一个面向 **SIGLENT SDS824X HD** 的 Windows 本地示波器助手：通过 USB 回读仪器屏幕、控制常用参数、执行中文指令，并提供可选的离线语音、本地大模型或 OpenAI 兼容接口。
 
-English summary: [README.en.md](README.en.md)
+按 **F7** 留下原屏和测量数据，按 **F4** 选两组记录生成 Word、Excel 或 PDF 报告。双手都在扶探头时，也可以说“分析波形”“记录这一组”“打开实验报告”。
+
+<p align="center"><img src="docs/images/voice.gif" width="860" alt="语音分析、保存实验记录和导出报告"></p>
+
+演示使用本机 SenseVoice 对合成中文语音的转写结果，回放在实际桌面界面中。仪器响应和读数为模拟数据，波形来自下方公开截图。
 
 > **默认不需要任何模型文件。** 不配置 AI 时，界面、截图、参数面板、规则命令、实验记录和波形导出都可以正常使用；本地模型、云端/本机 API 和语音转写都是可选项。
 >
@@ -19,6 +28,16 @@ English summary: [README.en.md](README.en.md)
 <p align="center"><img src="docs/images/main-window.png" width="900" alt="ScopeDesk 主界面"></p>
 
 真机界面；截图中的设备序列号已替换为型号。
+
+## 设备兼容性
+
+| 型号 | 通信层 | 支持范围 | 验证情况 |
+| --- | --- | --- | --- |
+| SIGLENT SDS824X HD | USB DEVICE · WinUSB | 默认完整控制、回读、截图与实验记录 | 既有实机使用记录，未记录固件版本。v0.2.0 使用模拟仪器回归 |
+| 自定义型号 | USBTMC · WinUSB | 仅查询型号 | 模拟测试 |
+| 任意支持原始 SCPI 的型号 | TCP | 仅查询型号 | 模拟测试 |
+
+按 **F2** 选择型号和通信层。其他型号的控制协议由开发者自行适配，见 [设备识别接口](docs/DEVICES.md)。本地模型以 **Qwen3 8B Q4_K_M + llama.cpp** 为验证基准。识别、记录和报告计算均可离线完成。
 
 ## 功能概览
 
@@ -93,6 +112,15 @@ py -3.13 -m venv .venv
 
 模型设置中的接口地址、模型名和密钥不会写入磁盘；重启后需要重新填写。详细说明见 [docs/AI_SETUP.md](docs/AI_SETUP.md)。
 
+## 开发路线
+
+- [x] 中文指令、离线转写和可撤回控制
+- [x] 设备识别接口与 Word、Excel、PDF 实验报告
+- [ ] 收集不同固件的回读差异，补充实机兼容性记录
+- [ ] 按社区提供的协议和测试结果评估独立设备适配器
+
+欢迎通过 [Issue](https://github.com/Blankus1226/ScopeDesk/issues/new/choose) 提交可复现问题和设备适配建议。
+
 ## 使用与开发文档
 
 - [用户指南](docs/USER_GUIDE.zh-CN.md)
@@ -116,6 +144,6 @@ py -3.13 -m venv .venv
 
 ## 许可
 
-本项目由 **ChatGPT 6.3 Astra** 创作，代码采用 [MIT License](LICENSE)。第三方依赖和用户自行安装的模型、运行时遵循各自许可，详见 [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md)。
+项目由 [Blankus1226](https://github.com/Blankus1226) 维护，开发过程中使用了 AI 辅助编程。代码采用 [MIT License](LICENSE)。第三方依赖和用户自行安装的模型、运行时遵循各自许可，详见 [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md)。
 
 SIGLENT、SDS824X HD 等名称是各自权利人的商标；本项目为独立项目，未获得 SIGLENT 的赞助或背书。

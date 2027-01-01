@@ -48,6 +48,8 @@ USB worker thread
 
 | 文件 | 职责 |
 | --- | --- |
+| `devices.py` | F2 识别与通信层注册，仅默认组合进入完整控制 |
+| `reports.py` / `report_view.py` | 本地读取 F7 记录，在单独线程生成 Word、Excel 和 PDF |
 | `desk.py` | 启动入口、主窗口、截图保存、单 USB worker 线程、自动刷新 |
 | `scope.py` | libusb/WinUSB USBTMC 收发；`*IDN?` 校验；PNG 拼接与尺寸检查 |
 | `instrument.py` | 208 项参数的 `Spec`、中文别名、单位/范围校验、读写命令生成 |
@@ -66,6 +68,8 @@ USB worker thread
 | `tests/` | 无需硬件的 unittest 回归测试 |
 
 ## 线程模型
+
+- **排队与取消** 使用 Future 区分待执行和已开始。Esc 只取消尚未开始的助手指令，开始后由仪器工作线程完成读写与回读。
 
 - **主线程**只负责 Tkinter 绘制和事件。
 - **USB worker** 是 `desk.worker()`，所有收发都经过同一个 `queue.Queue`；UI 不直接

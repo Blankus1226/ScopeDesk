@@ -191,7 +191,9 @@ class Engine:
             system+='\n\n本轮专用候选表优先。只允许原样返回下列一个名称，忽略常规动作表。语义符合时选择对应操作，否则无操作。\n'
             for name,item in extra.items():
                 spec=SPECS.get(item.command.split()[1])
-                system+=name+'（'+(spec.group+'，'+'、'.join(spec.names) if spec else '本机实验助手')+'）\n'
+                meaning = {'ui devices': '选择或切换示波器型号、通信层、通信方式，打开设备选择窗口',
+                           'ui report': '把实验记录整理成报告，打开报告窗口'}.get(item.command, '本机实验助手')
+                system+=name+'（'+(spec.group+'，'+'、'.join(spec.names) if spec else meaning)+'）\n'
             system+='无操作'
         if extra and local and state:
             snapshot=[]

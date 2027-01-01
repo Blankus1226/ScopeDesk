@@ -79,6 +79,8 @@ class Assistant:
         self.pref={'mode':RULES,'wake':True,'base':'http://127.0.0.1:11434/v1','name':'qwen3:8b'}
         try:
             conf=json.loads(PREFS.read_text(encoding='utf8'))
+            if conf.get('mode') == '本机 · Qwen3 8B':
+                conf['mode'] = LARGE
             if conf.get('mode') in (*MODELS,RULES,TRANSCRIBE):self.pref.update(conf)
         except (OSError,ValueError,AttributeError):pass
         self.secret=''
@@ -87,7 +89,7 @@ class Assistant:
         self.root.bind('<Control-z>',self.undo)
         self.root.bind('<Escape>',self.cancel)
         self.root.bind('<F9>',lambda e:self.toggle())
-        self.root.after(80,self.pump)
+        self.timer = self.root.after(80,self.pump)
 
     def build(self,header,left):
         a=self.a
@@ -340,7 +342,7 @@ class Assistant:
 
     def local_action(self,key,title):
         a=self.a
-        actions={'controls':a.editor.open,'hide':a.editor.close,'lab':a.lab.open,'folder':a.folder,
+        actions={'report':a.lab.report, 'devices':a.devices, 'controls':a.editor.open,'hide':a.editor.close,'lab':a.lab.open,'folder':a.folder,
                  'records':a.lab.browse,'last':lambda:a.open_last(None),'copy':a.lab.copy,
                  'live':lambda:a.auto.set(True),'pause':lambda:a.auto.set(False),
                  'connect':lambda:a.request('connect'),'model':self.configure,
@@ -375,13 +377,20 @@ class Assistant:
         self.invalidate()
         self.root.focus_set()
         self.clear_text()
-        self.hint('待执行的指令已取消。已完成的操作请用「撤回」。')
+        if 'voice' in self.a.pending:
+            count, running = self.a.cancel_queued()
+            if count:
+                self.last_execution = ('', 0)
+            status = '有指令已开始，无法中断，请核对仪器。' if running else '请核对已完成的操作。'
+            self.hint(f'已取消 {count} 条排队指令。' + status)
+        else:
+            self.hint('待执行的指令已取消。已完成的操作请用「撤回」。')
 
     def undo(self,event=None):
         if self.dialog:return
         if self.suggested or self.thinking:
             self.cancel()
-            self.hint('已取消本次识别，未修改仪器。')
+            if 'voice' not in self.a.pending:self.hint('已取消本次识别，未修改仪器。')
             return
         self.dispatch('撤回上一步','undo',[time.strftime('%H:%M:%S'),'操作','撤回',''])
 
@@ -436,10 +445,11 @@ class Assistant:
             if self.mic and not self.ready and time.monotonic()-self.loading>35:
                 self.stop()
                 self.hint('麦克风启动超时，请检查默认输入设备，按 F9 重试。',RED)
-        finally:self.root.after(80,self.pump)
+        finally:self.timer = self.root.after(80,self.pump)
 
     def close(self):
         self.closing=True
+        self.root.after_cancel(self.timer)
         self.stop()
         self.jobs.put(('quit',0,'',(),False,None,(),self.window_tokens))
         self.engine.close()

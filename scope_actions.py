@@ -138,6 +138,8 @@ class Actions:
                 raise ValueError('未支持的硬件参数')
             if not re.fullmatch(r'(?:ON|OFF|FULL|20M|AC|DC|GND|C[1-4]|RISing|FALLing|ALTern|SINGle|NORMal|AUTO|[-+]?\d+\.?\d*(?:E[+-]?\d+)?)',target):
                 raise ValueError('非法参数')
+            from instrument import validate_target
+            validate_target(key, target)
         self.check(s,key)
         before=self.snapshot(s,key)
         guard=self.guard(s,key)
