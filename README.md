@@ -44,8 +44,6 @@ English summary: [README.en.md](README.en.md)
 
 ## 快速开始
 
-如果不想从源码运行，也可以在 [Releases](https://github.com/Blankus1226/ScopeDesk/releases) 下载 Windows x64 打包版；模型文件仍按需自行准备。
-
 ### 环境
 
 - Windows 10/11 64 位；
