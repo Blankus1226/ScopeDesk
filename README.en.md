@@ -34,6 +34,8 @@ Model weights (GGUF/ONNX), `llama.cpp` binaries, `.ai-env`, built EXEs, personal
 
 ## Quick start
 
+Prefer not to run from source? Download a Windows x64 build from [Releases](https://github.com/Blankus1226/ScopeDesk/releases).
+
 Requirements: Windows 10/11, Python 3.13, an SDS824X HD connected over USB DEVICE, and a WinUSB driver.
 
 From the repository root:
