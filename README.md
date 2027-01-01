@@ -1,0 +1,107 @@
+# ScopeDesk
+
+<p align="center"><img src="docs/icon.png" width="96" alt="ScopeDesk icon"></p>
+
+**作者：ChatGPT 6.3 Astra**
+
+一个面向 **SIGLENT SDS824X HD** 的 Windows 本地示波器助手：通过 USB 回读仪器屏幕、控制常用参数、执行中文指令，并提供可选的离线语音、本地大模型或 OpenAI 兼容接口。
+
+English summary: [README.en.md](README.en.md)
+
+> **默认不需要任何模型文件。** 不配置 AI 时，界面、截图、参数面板、规则命令、实验记录和波形导出都可以正常使用；本地模型、云端/本机 API 和语音转写都是可选项。
+>
+> 非 SIGLENT 官方项目，与 SIGLENT 无关联。仅在 Windows 上验证。
+>
+> 状态：实验性项目，已在 Windows + SDS824X HD 实机使用；不同固件、选件和仪器模式下的支持范围未穷举。
+
+## 功能概览
+
+- **仪器屏幕与控制**：USBTMC（WinUSB/libusb）连接，无需 NI-VISA；运行/停止/单次、水平时基、四个模拟通道、边沿触发等。
+- **208 项参数语义表**（177 项可设、31 项只读）：中文参数名、单位换算、范围与枚举校验、回读显示，以及完整控制窗口（F3）。
+- **可选中文语音**：SenseVoice 本地转写 + Silero VAD，按完整语句触发指令；没有语音模型时也可以直接输入文字。
+- **可选 AI 意图解析**：默认仅用本地规则；也可以选择本机 `llama.cpp` 或任意 OpenAI Chat Completions 兼容接口。模型只负责从**封闭动作集**中选择操作名，不能生成任意 SCPI。
+- **安全设计**：前置否定/疑问/多指令过滤、模型输出校验、写入后回读、撤回前检查当前值；自动设置等操作需要确认。
+- **实验助手（F4）**：分析频率/周期/峰峰值/有效值等、显示 N 个周期、触发居中、记录一组、对比上次、播报读数、导出波形 CSV。
+- **隐私优先**：默认不调用模型；离线语音不把音频写入磁盘；配置模型接口时不发送音频、屏幕和仪器序列号。
+
+## 仓库不包含的内容
+
+为了避免仓库体积过大并尊重第三方许可，下面这些内容**不在仓库中**：
+
+- Qwen 等 GGUF 模型权重；
+- llama.cpp 的 `llama-server.exe` 和 DLL；
+- SenseVoice / Silero VAD 的 ONNX 模型；
+- `.ai-env` 虚拟环境和打包后的 EXE；
+- 个人口令、个人截图文件、本机 USB 设备序列号。
+
+本地模型、ASR 模型和 API 的配置方法见 [docs/AI_SETUP.md](docs/AI_SETUP.md)。
+
+## 快速开始
+
+### 环境
+
+- Windows 10/11 64 位；
+- Python 3.13（开发与测试环境；其它版本未验证）；
+- SDS824X HD，通过 USB **DEVICE** 口连接；
+- 首次使用需要安装 WinUSB 驱动：见 [docs/WINUSB.md](docs/WINUSB.md)。
+
+### 运行源码
+
+将仓库下载或克隆到本地后，在仓库根目录执行：
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe tools\check_env.py
+.\.venv\Scripts\python.exe desk.py
+```
+
+程序启动后会尝试连接示波器；未连接时不会自动修改仪器设置。
+
+### 打包 EXE
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\tools\build.ps1 -Python .\.venv\Scripts\python.exe
+```
+
+生成的 `dist\ScopeDesk\ScopeDesk.exe` 旁边会放入 `SDS824X_HD.md` 和 `transcribe.py`。可选的 `local-ai\`、`.ai-env\` 也放在 EXE 同目录即可。
+
+## AI 与语音怎么选
+
+| 模式 | 需要什么 | 说明 |
+| --- | --- | --- |
+| **本地规则（默认）** | 无 | 不调用模型。截图、参数面板、测量、实验助手和明确口令可用；需要语义理解的句子会提示配置模型 |
+| **本机 · llama.cpp** | 自备 llama.cpp 和 GGUF | 完全本地，模型输出带 grammar 约束，只能选择封闭动作名 |
+| **OpenAI 兼容接口** | 地址、模型名、密钥 | 可接本机 Ollama / llama.cpp server，也可接云端兼容服务；非本机地址要求 HTTPS |
+| **只转写** | ASR 环境与模型 | 只显示转写文字，不解析、不执行 |
+| **开启转写（F9）** | `.ai-env` + SenseVoice + Silero VAD | 语音可选；没有语音模型时，直接在输入框打字即可 |
+
+模型设置中的接口地址、模型名和密钥不会写入磁盘；重启后需要重新填写。详细说明见 [docs/AI_SETUP.md](docs/AI_SETUP.md)。
+
+## 使用与开发文档
+
+- [用户指南](docs/USER_GUIDE.zh-CN.md)
+- [AI、本地模型与离线语音配置](docs/AI_SETUP.md)
+- [WinUSB 驱动安装与注意事项](docs/WINUSB.md)
+- [架构说明](docs/ARCHITECTURE.md)
+- [安全边界与隐私说明](docs/SAFETY.md)
+- [开发、测试与扩展](docs/DEVELOPMENT.md)
+- [第三方依赖与许可](docs/THIRD_PARTY.md)
+- [语音口令表](docs/VOICE_COMMANDS.zh-CN.md)
+- [贡献指南](CONTRIBUTING.md)
+
+## 安全与隐私摘要
+
+- 模型输出**永远不能**直接作为 SCPI 执行；只接受参数表内的操作。
+- 语音/文本指令先经过本地过滤；否定、疑问、多指令和明显闲聊会被忽略。
+- 自动设置、语义不确定的操作需要确认；设置完成后回读实际值，可在本次连接中撤回最近 16 项修改。
+- 离线语音在本机完成，不保存录音；使用 OpenAI 兼容接口时只发送指令文字、必要的系统说明和用户选择开启的上下文。
+- 撤回只能恢复参数和采集模式，不能找回已被覆盖的波形；自动设置会清空本次连接的操作记录。
+- 本工具**不适用于安全关键用途**；测量结果和仪器设置务必按示波器面板回读与实验规范核对。
+
+## 许可
+
+本项目由 **ChatGPT 6.3 Astra** 创作，代码采用 [MIT License](LICENSE)。第三方依赖和用户自行安装的模型、运行时遵循各自许可，详见 [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md)。
+
+SIGLENT、SDS824X HD 等名称是各自权利人的商标；本项目为独立项目，未获得 SIGLENT 的赞助或背书。

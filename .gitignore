@@ -1,0 +1,37 @@
+# Python / virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+.ai-env/
+.pytest_cache/
+
+# Build products and local releases
+build/
+dist/
+release/
+pro-dist/
+*-dist/
+*.exe
+*.dll
+*.pyd
+
+# Optional local AI assets (models, llama.cpp binaries, ASR files)
+local-ai/*
+!local-ai/README.md
+*.gguf
+*.onnx
+*.bin
+
+# Runtime preferences and personal shortcuts
+speech-settings.json
+个人口令.json
+driver-result.txt
+comparison-*.json
+test-run.tmp.*
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
