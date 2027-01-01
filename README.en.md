@@ -12,6 +12,12 @@ Local Windows companion for the **SIGLENT SDS824X HD** oscilloscope: USB screen 
 >
 > Status: experimental; tested on Windows with a real SDS824X HD. Firmware, options, and instrument-mode coverage is not exhaustive.
 
+## Preview
+
+<p align="center"><img src="docs/images/main-window.png" width="900" alt="ScopeDesk main window"></p>
+
+Real hardware capture; the device serial number is replaced with the model name.
+
 ## Highlights
 
 - USBTMC over WinUSB/libusb; no NI-VISA required.

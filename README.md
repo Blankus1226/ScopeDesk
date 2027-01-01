@@ -14,6 +14,12 @@ English summary: [README.en.md](README.en.md)
 >
 > 状态：实验性项目，已在 Windows + SDS824X HD 实机使用；不同固件、选件和仪器模式下的支持范围未穷举。
 
+## 界面预览
+
+<p align="center"><img src="docs/images/main-window.png" width="900" alt="ScopeDesk 主界面"></p>
+
+真机界面；截图中的设备序列号已替换为型号。
+
 ## 功能概览
 
 - **仪器屏幕与控制**：USBTMC（WinUSB/libusb）连接，无需 NI-VISA；运行/停止/单次、水平时基、四个模拟通道、边沿触发等。
