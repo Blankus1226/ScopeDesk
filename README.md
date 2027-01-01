@@ -44,6 +44,14 @@ English summary: [README.en.md](README.en.md)
 
 ## 快速开始
 
+### Windows 打包版
+
+可以从 [Releases](https://github.com/Blankus1226/ScopeDesk/releases) 下载 Windows x64 打包版。
+
+> **未签名提示：** Windows 包没有进行代码签名。首次从 GitHub 下载并运行时，Windows SmartScreen 可能提示“Windows 已保护你的电脑”或“未知发布者”。请确认文件来自本仓库的 Releases，然后点击 **更多信息 → 仍要运行**。如果不放心，请使用下面的源码方式运行，或自行构建。
+
+模型文件不包含在打包版中；语音和本地模型仍需按 [docs/AI_SETUP.md](docs/AI_SETUP.md) 自行准备。
+
 ### 环境
 
 - Windows 10/11 64 位；

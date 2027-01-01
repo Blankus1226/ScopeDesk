@@ -34,6 +34,14 @@ Model weights (GGUF/ONNX), `llama.cpp` binaries, `.ai-env`, built EXEs, personal
 
 ## Quick start
 
+### Windows package
+
+Download the Windows x64 package from [Releases](https://github.com/Blankus1226/ScopeDesk/releases).
+
+> **Unsigned build warning:** The Windows package is not code-signed. On first launch after downloading it from GitHub, Windows SmartScreen may warn that Windows protected your PC or that the publisher is unknown. Confirm that the file comes from this repository's Releases, then click **More info → Run anyway**. If you prefer, run from source below or build it yourself.
+
+Model files are not included in the package; speech and local models must be prepared separately as described in [docs/AI_SETUP.md](docs/AI_SETUP.md).
+
 Requirements: Windows 10/11, Python 3.13, an SDS824X HD connected over USB DEVICE, and a WinUSB driver.
 
 From the repository root:
